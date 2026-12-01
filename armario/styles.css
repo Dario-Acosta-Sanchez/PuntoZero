@@ -1,0 +1,456 @@
+/* El armario — todas las rutas son relativas: la página vive en /armario/. */
+
+:root {
+  --sala: #18181a;        /* fondo: los bordes oscuros del vídeo */
+  --pared: #262726;       /* la pared del fondo del vídeo */
+  --yeso: #e8e4dd;        /* texto principal */
+  --yeso-suave: #b9b4ac;  /* texto secundario */
+  --percha: #b0835f;      /* la madera de las perchas */
+  --linea: rgb(232 228 221 / .12);
+
+  --serif: 'Bodoni Moda', 'Bodoni 72', Didot, Georgia, serif;
+  --sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--sala);
+  color: var(--yeso);
+  font: 400 1.0625rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--percha);
+  outline-offset: 3px;
+}
+
+/* ---------- Cabecera ---------- */
+
+.cabecera {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: baseline;
+  gap: 2rem;
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  background: linear-gradient(rgb(24 24 26 / .8), rgb(24 24 26 / .35) 60%, transparent);
+  pointer-events: none;
+  transition: background-color .3s ease, padding .3s ease;
+}
+
+/* Pasado el burro, la cabecera se vuelve sólida para no mezclarse con el texto. */
+.cabecera.solida {
+  padding-bottom: .8rem;
+  border-bottom: 1px solid var(--linea);
+  background: rgb(24 24 26 / .96);
+  pointer-events: auto;
+}
+
+.cabecera > * { pointer-events: auto; }
+
+.marca {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.indice {
+  display: flex;
+  gap: 1.4rem;
+  margin-left: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.indice::-webkit-scrollbar { display: none; }
+
+.indice a {
+  padding: .2rem 0;
+  border-bottom: 1px solid transparent;
+  color: var(--yeso-suave);
+  font-size: .9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .2s, border-color .2s;
+}
+
+.indice a:hover { color: var(--yeso); border-color: var(--percha); }
+
+/* ---------- Escena: el burro que gira con el scroll ---------- */
+
+.escena { position: relative; }
+
+.escena__fijo { position: relative; }
+
+/* Sin JavaScript se ve el fotograma final, con las prendas ya clicables. */
+.escena__lienzo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.escena__respaldo { display: block; width: 100%; height: 100%; }
+.escena__lienzo canvas { display: none; }
+
+.js .escena { height: 340vh; height: 340svh; }
+
+.js .escena__fijo {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* Tamaño y posición los calcula app.js para que en móvil no se corte el burro. */
+.js .escena__lienzo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: auto;
+}
+
+.js .escena__respaldo { display: none; }
+.js .escena__lienzo canvas { display: block; width: 100%; height: 100%; }
+
+/* Cuando la imagen no llena el alto (móvil vertical) se funde con el fondo. */
+.escena__lienzo.recorte-alto {
+  -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 84%, transparent);
+          mask-image: linear-gradient(transparent, #000 24%, #000 84%, transparent);
+}
+
+.escena__final {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
+}
+
+/* Prendas clicables */
+
+.prendas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.prenda polygon {
+  fill: transparent;
+  pointer-events: none;
+}
+
+.al-frente .prenda polygon,
+html:not(.js) .prenda polygon {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.prenda:focus { outline: none; }
+
+.prenda:focus-visible polygon {
+  stroke: var(--yeso);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* El foco: todo se oscurece menos la prenda señalada. */
+.prendas__sombra {
+  fill: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease;
+}
+
+.enfocado .prendas__sombra { opacity: .62; }
+
+.puntos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+
+.al-frente .puntos,
+html:not(.js) .puntos { opacity: 1; }
+
+.enfocado .puntos { opacity: 0; }
+
+.punto {
+  position: absolute;
+  left: calc(var(--x) / 1280 * 100%);
+  top: calc(var(--y) / 720 * 100%);
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--yeso);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .35);
+  animation: latido 2.6s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes latido {
+  0%        { box-shadow: 0 0 0 0 rgb(232 228 221 / .6), 0 0 0 1px rgb(0 0 0 / .35); }
+  70%, 100% { box-shadow: 0 0 0 11px rgb(232 228 221 / 0), 0 0 0 1px rgb(0 0 0 / .35); }
+}
+
+.etiqueta {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  padding: .45rem .75rem .5rem;
+  border: 1px solid rgb(232 228 221 / .16);
+  border-radius: 3px;
+  background: rgb(24 24 26 / .9);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 10px));
+  transition: opacity .2s ease;
+}
+
+.enfocado .etiqueta { opacity: 1; }
+
+.etiqueta__nombre {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.etiqueta__seccion {
+  display: block;
+  color: var(--percha);
+  font-size: .8125rem;
+}
+
+/* Textos sobre la escena */
+
+.escena__intro {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 4vw;
+  width: min(19rem, 24vw);
+  opacity: var(--intro, 1);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.escena__intro h1 {
+  margin: 0 0 1rem;
+  font-family: var(--serif);
+  font-size: clamp(2.75rem, 5.2vw, 5.25rem);
+  font-weight: 400;
+  line-height: .95;
+  letter-spacing: -.01em;
+}
+
+.escena__intro p {
+  margin: 0;
+  color: var(--yeso-suave);
+}
+
+.escena__pista {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem));
+  margin: 0;
+  color: var(--yeso-suave);
+  font-size: .9375rem;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity .5s ease;
+  pointer-events: none;
+}
+
+.al-frente .escena__pista,
+html:not(.js) .escena__pista { opacity: 1; }
+
+html:not(.js) .escena__pista { position: static; transform: none; text-align: center; padding: 1rem; }
+
+/* Pantallas estrechas o verticales: el texto va abajo, sobre el suelo. */
+@media (max-aspect-ratio: 4/3), (max-width: 900px) {
+  .escena__fijo::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 38%;
+    background: linear-gradient(transparent, rgb(24 24 26 / .9));
+    pointer-events: none;
+  }
+
+  .escena__intro {
+    top: auto;
+    right: auto;
+    left: clamp(1rem, 5vw, 2.5rem);
+    bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1.25rem));
+    width: auto;
+    max-width: 22rem;
+    transform: none;
+  }
+
+  .escena__intro h1 { font-size: clamp(2.75rem, 13vw, 4.5rem); margin-bottom: .6rem; }
+}
+
+@media (max-width: 760px) {
+  .cabecera {
+    flex-direction: column;
+    gap: .35rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .indice {
+    margin: 0 calc(-1 * clamp(1rem, 4vw, 2.5rem));
+    padding: 0 clamp(1rem, 4vw, 2.5rem);
+    gap: 1.1rem;
+  }
+}
+
+/* ---------- Secciones ---------- */
+
+.coleccion {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(4rem, 10vw, 8rem) clamp(1rem, 5vw, 4rem) 3rem;
+}
+
+.coleccion__intro {
+  max-width: 36rem;
+  margin-bottom: clamp(2.5rem, 7vw, 5rem);
+}
+
+.coleccion__intro h2 {
+  margin: 0 0 .75rem;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.coleccion__intro p { margin: 0; color: var(--yeso-suave); }
+
+.seccion {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: center;
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0;
+  border-top: 1px solid var(--linea);
+  scroll-margin-top: 4.5rem;
+}
+
+/* Cada prenda, sola en su hueco de pared y con su foco de luz. */
+.seccion__foto {
+  display: grid;
+  place-items: center;
+  height: clamp(20rem, 38vw, 30rem);
+  margin: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: radial-gradient(ellipse 55% 75% at 50% 30%, #3b3b3c, var(--pared) 55%, #1d1d1e 100%);
+}
+
+.seccion__foto img {
+  width: auto;
+  height: 88%;
+  max-width: 80%;
+  object-fit: contain;
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent);
+          mask-image: radial-gradient(closest-side, #000 62%, transparent);
+}
+
+.seccion__foto--ancha img { width: 70%; height: auto; }
+
+.seccion h2 {
+  margin: 0 0 1rem;
+  font-family: var(--serif);
+  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.01em;
+}
+
+.seccion__texto > p {
+  max-width: 34rem;
+  margin: 0 0 2rem;
+  color: var(--yeso-suave);
+}
+
+.piezas {
+  max-width: 34rem;
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.piezas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .8rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.piezas li span:last-child {
+  color: var(--percha);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.volver {
+  text-decoration: underline;
+  text-decoration-color: var(--percha);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .35em;
+}
+
+.volver:hover { color: var(--percha); }
+
+@media (max-width: 760px) {
+  .seccion { grid-template-columns: 1fr; scroll-margin-top: 6rem; }
+  .seccion__foto { height: 17rem; }
+}
+
+/* ---------- Pie ---------- */
+
+.pie {
+  padding: 2rem clamp(1rem, 5vw, 4rem) max(2.5rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--linea);
+  color: var(--yeso-suave);
+  font-size: .9375rem;
+  text-align: center;
+}
+
+.pie p { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .punto { animation: none; }
+  .prendas__sombra, .puntos, .etiqueta, .escena__pista { transition: none; }
+}
